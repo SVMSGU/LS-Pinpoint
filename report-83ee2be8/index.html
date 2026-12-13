@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="author" content="Dr. Renae Azziz">
 <title>LS Check-In Report</title>
-<meta name="claude:search" content="Private strategist report page. Paste a student's check-in results code to see their score, main reasoning pattern, a concept by concept table, target lectures and suggested next steps. A clean printable report layout.">
+<meta name="claude:search" content="Private strategist report page. Paste a student's check-in results code to see a concept by concept table of recall, one step and multi-step results with the student's picks, timing and miss tags. Printable.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -109,12 +109,19 @@ footer { max-width:760px; margin:0 auto; text-align:center; color:var(--muted); 
 </style>
 
 <style>
-main { max-width:920px; }
-.hwrap { max-width:920px; }
+main { max-width:1100px; }
+.hwrap { max-width:1100px; }
 textarea { width:100%; min-height:90px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; padding:10px; border:1px solid var(--navy); border-radius:3px; background:var(--paper); color:var(--ink); }
-.lad td { font-size:15px; }
-.lad th:nth-child(1) { width:34%; } .lad th:nth-child(2), .lad th:nth-child(3), .lad th:nth-child(4) { width:16%; } .lad th:nth-child(5) { width:18%; }
-.cell b { font-family:var(--sans); }
+.lad { width:100%; border-collapse:collapse; table-layout:fixed; min-width:760px; }
+.lad th { text-align:left; vertical-align:bottom; font-family:var(--sans); font-size:12px; letter-spacing:.04em; text-transform:uppercase; padding:8px 10px; border-bottom:2px solid var(--navy); }
+.lad td { vertical-align:top; text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule); font-size:15px; line-height:1.35; }
+.lad th:nth-child(1) { width:30%; } .lad th:nth-child(2), .lad th:nth-child(3), .lad th:nth-child(4) { width:17.5%; } .lad th:nth-child(5) { width:17.5%; }
+.ln { display:block; font-family:var(--sans); font-size:13px; color:var(--muted); line-height:1.35; margin-top:3px; }
+.ln i { font-style:normal; font-weight:600; }
+.cell b { display:block; font-family:var(--sans); }
+.scroll { overflow-x:auto; }
+.rhead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 16px; margin-bottom:8px; }
+.rhead h2 { margin:0; border:0; padding:0; }
 .ok { color:var(--green); } .bad { color:var(--red); }
 .small { font-family:var(--sans); font-size:13px; color:var(--muted); display:block; line-height:1.35; margin-top:2px; }
 .flag { color:#9a5b00; font-weight:600; } @media (prefers-color-scheme: dark) { .flag { color:#f0b45a; } }
@@ -134,7 +141,7 @@ textarea { width:100%; min-height:90px; font-family:ui-monospace, Menlo, Consola
 <main>
 <section class="sheet noprint">
 <h2>Paste a student's code</h2>
-<p>Paste the code from the student's email or Insight booking. You can paste the whole email; the page finds the code.</p>
+<p>Paste the code from the student's email. You can paste the whole email; the page finds the code.</p>
 <textarea id="in" placeholder="LSC1-..."></textarea>
 <div class="navrow"><span class="meta" id="err"></span><span><button id="clear">Clear</button> <button class="primary" id="run">Build report</button></span></div>
 </section>
@@ -240,44 +247,21 @@ function report(c) {
   if (flagged.length) evidence.push("Check first: " + flagged.length + " possible knowledge gap(s) the student tagged as something other than \"Didn't know it\" (" + flagged.map(function (L) { return "Week " + L.L.wl + " " + L.L.lec; }).join("; ") + ").");
 
   var weeks = (c.w || []).slice().sort(function (a, b) { return a - b; }).join(", ");
-  var html = '<section class="sheet"><h2>' + esc(c.t) + ' check-in, weeks ' + esc(weeks) + '</h2>';
-  if (c.d) html += '<p class="meta">Completed ' + esc(c.d) + '</p>';
-  html += '<div class="kv"><div><b>Score</b><span>' + right + ' / ' + c.a.length + '</span></div>' +
-    '<div><b>Avg time, multi-step</b><span>' + avg(time.M) + 's</span></div><div><b>Avg time, one step</b><span>' + avg(time.O) + 's</span></div><div><b>Avg time, recall</b><span>' + avg(time.R) + 's</span></div></div>';
-  html += '<div class="profile"><h3>Main pattern: ' + (primary ? esc(PAT[primary].name) : "Secure on all four concepts") + '</h3>';
-  html += '<p>' + esc(Object.keys(counts).map(function (k) { return PAT[k].name + ": " + counts[k] + " of " + lad.length + " concepts"; }).join("; ")) + '</p>';
-  if (evidence.length) html += '<ul>' + evidence.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join("") + '</ul>';
-  html += '</div></section>';
-
-  html += '<section class="sheet"><h2>Concept by concept</h2><table class="lad"><tr><th>Lecture and concept</th><th>Recall</th><th>One step</th><th>Multi-step</th><th>Pattern</th></tr>';
-  lad.forEach(function (L) {
+  var html = '<section class="sheet"><div class="rhead"><h2>' + esc(c.t) + ' check-in, weeks ' + esc(weeks) + '</h2><span class="meta">' + (c.d ? 'Completed ' + esc(c.d) + ' · ' : '') + 'Score ' + right + ' of ' + c.a.length + '</span></div>';
+  html += '<div class="scroll"><table class="lad"><tr><th>Lecture and concept</th><th>Recall</th><th>One step</th><th>Multi-step</th><th>Pattern</th></tr>';
+  lad.slice().sort(function (x, y) { return x.L.week - y.L.week || (x.L.id < y.L.id ? -1 : 1); }).forEach(function (L) {
     html += '<tr><td><b>Week ' + L.L.wl + '</b>: ' + esc(L.L.lec) + '<span class="small">' + esc(L.L.concept) + '</span></td>';
     ["R", "O", "M"].forEach(function (lv) {
       var f = L.info[lv]; if (!f) { html += '<td></td>'; return; }
-      var d = 'Q' + f.num + ', ' + f.secs + 's' + (f.ch ? ', changed ' + f.ch + 'x' : '');
-      if (!f.ok) d += (f.pat ? '<br>Picked: ' + esc(f.pat) : '') + (f.tag >= 0 ? '<br>Tag: ' + esc(TAGS[f.tag]) : '');
-      html += '<td class="cell"><b class="' + (f.ok ? 'ok">Right' : 'bad">Missed') + '</b><span class="small">' + d + '</span></td>';
+      var d = '<span class="ln">Q' + f.num + ' · ' + f.secs + 's' + (f.ch ? ' · changed ' + f.ch + 'x' : '') + '</span>';
+      if (!f.ok) d += (f.pat ? '<span class="ln"><i>Picked:</i> ' + esc(f.pat) + '</span>' : '') + (f.tag >= 0 ? '<span class="ln"><i>Tag:</i> ' + esc(TAGS[f.tag]) + '</span>' : '');
+      html += '<td class="cell"><b class="' + (f.ok ? 'ok">Right' : 'bad">Missed') + '</b>' + d + '</td>';
     });
     html += '<td><b>' + esc(PAT[L.cls].name) + '</b>' + (L.flag ? '<span class="small flag">Check: tagged "' + esc(TAGS[L.info.R.tag]) + '"</span>' : '') + '</td></tr>';
   });
-  html += '</table></section>';
+  html += '</table></div></section>';
 
-  if (notSecure.length) {
-    html += '<section class="sheet"><h2>Targets</h2>';
-    notSecure.forEach(function (L) {
-      html += '<div class="target"><b>Week ' + L.L.wl + ': ' + esc(L.L.lec) + '</b><span class="meta">' + esc(PAT[L.cls].name) + ' · ' + esc(L.L.concept) + '</span><p style="margin:6px 0 0">Slide fact: ' + esc(L.L.fact) + '</p>' + (L.L.ilo ? '<span class="small">Learning outcome: ' + esc(L.L.ilo) + '</span>' : '') + (L.flag ? '<p class="flag" style="margin:6px 0 0">' + esc(L.flag) + '</p>' : '') + '</div>';
-    });
-    html += '</section>';
-    html += '<section class="sheet"><h2>Suggested next steps</h2>';
-    var seen = {};
-    notSecure.forEach(function (L) {
-      if (seen[L.cls]) return; seen[L.cls] = true;
-      var lecs = notSecure.filter(function (x) { return x.cls === L.cls; }).map(function (x) { return "Week " + x.L.wl + " " + x.L.lec; }).join("; ");
-      html += '<h3>' + esc(PAT[L.cls].name) + '</h3><p class="meta">' + esc(lecs) + '</p><ul>' + NEXT[L.cls].map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ul>' + (L.cls === "content" && flagged.length ? '<p class="flag">For ' + esc(flagged.map(function (x) { return "Week " + x.L.wl + " " + x.L.lec; }).join("; ")) + ': have the student reread the recall question aloud first. If they now get it right, treat it as a reading problem (read the last line first, answer exactly what is asked) rather than a content gap.</p>' : '');
-    });
-    html += '<p class="meta">Resources: that week\'s practice sets and Socratic questions on the student\'s weekly practice site; recheck with a new check-in on the same weeks in 1 to 2 weeks.</p></section>';
-  }
-  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a strong lead, not a diagnosis. Confirm in conversation.</span><span><button id="pdf">Print or save as PDF</button> <button id="print">Copy report text</button></span><span id="pmsg" class="meta"></span></div></section>';
+  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a lead, not a diagnosis.</span><span><span id="pmsg" class="meta"></span> <button id="pdf">Print or save as PDF</button> <button id="print">Copy report text</button></span></div></section>';
   return html;
 }
 
