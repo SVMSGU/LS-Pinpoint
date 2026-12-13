@@ -277,13 +277,13 @@ function report(c) {
     });
     html += '<p class="meta">Resources: that week\'s practice sets and Socratic questions on the student\'s weekly practice site; recheck with a new check-in on the same weeks in 1 to 2 weeks.</p></section>';
   }
-  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a strong lead, not a diagnosis. Confirm in conversation.</span><button id="print">Copy report text</button><span id="pmsg" class="meta"></span></div></section>';
+  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a strong lead, not a diagnosis. Confirm in conversation.</span><span><button id="pdf">Print or save as PDF</button> <button id="print">Copy report text</button></span><span id="pmsg" class="meta"></span></div></section>';
   return html;
 }
 
 document.getElementById("run").onclick = function () {
   var err = document.getElementById("err"); err.textContent = "";
-  try { document.getElementById("out").innerHTML = report(decode(document.getElementById("in").value)); var p = document.getElementById("print"); if (p) p.onclick = function () { var t = document.getElementById("out").innerText.replace(/Copy report text/, ""); var m = document.getElementById("pmsg"); try { navigator.clipboard.writeText(t).then(function () { m.textContent = " Copied. Paste into your notes or an email."; }, function () { m.textContent = " Copy was blocked; select the report and copy it."; }); } catch (e) { m.textContent = " Copy was blocked; select the report and copy it."; } }; }
+  try { document.getElementById("out").innerHTML = report(decode(document.getElementById("in").value)); var p = document.getElementById("print"); var q = document.getElementById("pdf"); if (q) q.onclick = function () { try { window.print(); } catch (e) {} }; if (p) p.onclick = function () { var t = document.getElementById("out").innerText.replace(/Copy report text/, ""); var m = document.getElementById("pmsg"); try { navigator.clipboard.writeText(t).then(function () { m.textContent = " Copied. Paste into your notes or an email."; }, function () { m.textContent = " Copy was blocked; select the report and copy it."; }); } catch (e) { m.textContent = " Copy was blocked; select the report and copy it."; } }; }
   catch (e) { err.textContent = e.message; document.getElementById("out").innerHTML = ""; }
 };
 document.getElementById("clear").onclick = function () { document.getElementById("in").value = ""; document.getElementById("out").innerHTML = ""; document.getElementById("err").textContent = ""; };
