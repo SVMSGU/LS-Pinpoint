@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="author" content="Dr. Renae Azziz">
+<title>LS Pinpoint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap">
+__STYLE__
+<style>
+.weeks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px 12px; margin:6px 0 14px; }
+.weeks label { font-family:var(--sans); display:flex; gap:8px; align-items:center; cursor:pointer; }
+.weeks input { width:20px; height:20px; accent-color:var(--navy); margin:0; }
+.modhead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-top:14px; }
+.modhead b { font-family:var(--sans); color:var(--navy); }
+.modhead button { padding:4px 10px; font-size:14px; }
+select { font-family:var(--sans); font-size:16px; padding:8px 10px; border:1px solid var(--navy); border-radius:3px; background:var(--paper); color:var(--ink); }
+.tagset { font-family:var(--sans); margin-top:12px; padding:10px 12px; border:1px dashed var(--rule); }
+.tagset legend { font-weight:700; color:var(--navy); padding:0 4px; }
+.tagset label { display:flex; gap:8px; align-items:flex-start; margin:6px 0; cursor:pointer; }
+.tagset input { width:20px; height:20px; margin:2px 0 0; accent-color:var(--navy); flex:0 0 auto; }
+.qcard { border-top:1px solid var(--rule); padding-top:14px; margin-top:16px; }
+.code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; word-break:break-all; background:var(--aqua); border:1px solid var(--rule); padding:10px 12px; margin:8px 0 12px; user-select:all; }
+.status { font-family:var(--sans); font-weight:700; }
+.status.ok { color:var(--green); } .status.bad { color:var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap"><span class="kicker">SGU SVM · Learning Strategies</span><h1>LS Pinpoint</h1></div>
+</header>
+<main id="app"></main>
+<footer>Question design framework by Dr. R. Azziz, Board Review Strategist, SGU SVM. Study tool only.</footer>
+<script>
+var BANK = __BANK__;
+var LET = ["A", "B", "C", "D", "E"];
+var TAGS = ["I didn't know it", "I misread it", "I was down to two and picked the wrong one", "I changed a right answer"];
+var VERSION = 1;
+var KEY = "ls-checkin-v1";
+function gc(name) { try { if (window.goatcounter && window.goatcounter.count) { window.goatcounter.count({ path: name, title: name, event: true }); } } catch (e) {} }
+function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
+function now() { return Date.now(); }
+function store() { try { window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function loadSaved() { try { var v = window.localStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function clearSaved() { try { window.localStorage.removeItem(KEY); } catch (e) {} }
+
+var TERMS = {};
+BANK.forEach(function (l) { (TERMS[l.term] = TERMS[l.term] || []).push(l); });
+var LAD = {}; BANK.forEach(function (l) { LAD[l.id] = l; });
+
+var S = { screen: "intro" };
+var saved = loadSaved();
+if (saved && saved.screen && saved.screen !== "intro" && saved.screen !== "setup" && saved.ladders && saved.ladders.every(function (id) { return LAD[id]; })) { S = saved; if (S.screen === "quiz") S.shown = now(); }
+
+function pickLadders(term, weeks) {
+  var byWeek = {};
+  TERMS[term].forEach(function (l) { if (weeks.indexOf(l.week) >= 0) (byWeek[l.week] = byWeek[l.week] || []).push(l.id); });
+  var ws = Object.keys(byWeek);
+  ws.forEach(function (w) { shuffle(byWeek[w]); });
+  shuffle(ws);
+  var out = [];
+  while (out.length < 4) {
+    var added = false;
+    for (var i = 0; i < ws.length && out.length < 4; i++) { var arr = byWeek[ws[i]]; if (arr.length) { out.push(arr.shift()); added = true; } }
+    if (!added) break;
+  }
+  return out;
+}
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+// order: all multi-step items, then one-step, then recall; never two items from one ladder in a row
+function buildOrder(n) {
+  for (var tries = 0; tries < 200; tries++) {
+    var seq = [];
+    ["M", "O", "R"].forEach(function (lv) { var idx = shuffle(Array.from({ length: n }, function (_, i) { return i; })); idx.forEach(function (i) { seq.push([i, lv]); }); });
+    var ok = true; for (var k = 1; k < seq.length; k++) if (seq[k][0] === seq[k - 1][0]) { ok = false; break; }
+    if (ok) return seq;
+  }
+  return seq;
+}
+function item(slot) { return LAD[S.ladders[slot[0]]].items[slot[1]]; }
+
+function render() {
+  var app = document.getElementById("app");
+  if (S.screen === "intro") app.innerHTML = introHtml();
+  else if (S.screen === "setup") app.innerHTML = setupHtml();
+  else if (S.screen === "quiz") app.innerHTML = quizHtml();
+  else if (S.screen === "send") app.innerHTML = sendHtml();
+  else app.innerHTML = resultsHtml();
+  wire();
+}
+
+function introHtml() {
+  return '<section class="sheet"><h2>Before your appointment</h2>' +
+    '<p>This short quiz helps us use your Learning Strategist appointment well. It takes about 15 minutes: 12 questions from the weeks you choose.</p>' +
+    '<ol class="steps"><li>Pick the weeks you want help with.</li><li>Answer each question once. You cannot go back, so answer the way you would on an exam.</li><li>Review your results and mark why you missed each one you got wrong.</li><li>Copy your results code and email it to yourself and your Learning Strategist before your appointment.</li></ol>' +
+    '<div class="notice"><p><b>Please read:</b> these questions are AI generated from the lecture slides. Faculty are the experts and likely shared more in lecture than the slides show. This quiz is a starting point for our conversation, not a grade.</p>' +
+    '<p><b>Your privacy:</b> your answers are not collected, saved by us, or shared. They stay in this browser on your device until you send your code. The site only counts visits anonymously, with no names or personal information.</p></div>' +
+    '<label class="agree"><input type="checkbox" id="agree"> I understand</label>' +
+    '<div class="navrow"><span></span><button class="primary" id="go" disabled>Continue</button></div></section>';
+}
+
+function setupHtml() {
+  var terms = Object.keys(TERMS).sort();
+  var term = S.term || terms[0];
+  var html = '<section class="sheet"><h2>Choose your weeks</h2>';
+  html += '<p>Pick the weeks you want help with. If you have an exam report, pick the weeks where you scored lowest. Choose at least 2 weeks. Worried about one week? Pick it plus the week before or after.</p>';
+  html += '<p><label class="meta" for="term">Term</label><br><select id="term">' + terms.map(function (t) { return '<option' + (t === term ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join("") + '</select></p>';
+  var mods = {};
+  TERMS[term].forEach(function (l) { (mods[l.module] = mods[l.module] || { name: l.moduleName, weeks: {} }).weeks[l.week] = l.wl; });
+  Object.keys(mods).sort(function (a, b) { return a - b; }).forEach(function (m) {
+    var ws = Object.keys(mods[m].weeks).map(Number).sort(function (a, b) { return a - b; });
+    html += '<div class="modhead"><b>Module ' + m + ' ' + esc(mods[m].name) + '</b><button type="button" data-mod="' + ws.join(",") + '">Select all</button></div><div class="weeks">';
+    ws.forEach(function (w) { html += '<label><input type="checkbox" class="wk" value="' + w + '"' + ((S.weeks || []).indexOf(w) >= 0 ? ' checked' : '') + '> Week ' + esc(mods[m].weeks[w]) + '</label>'; });
+    html += '</div>';
+  });
+  html += '<div class="navrow"><span class="meta" id="wcount"></span><button class="primary" id="start" disabled>Start 12 questions</button></div></section>';
+  return html;
+}
+
+function quizHtml() {
+  var slot = S.order[S.cur], q = item(slot), n = S.order.length;
+  var a = S.ans[S.cur];
+  var html = '<section class="sheet"><div class="qhead"><span class="qnum">Question ' + (S.cur + 1) + ' of ' + n + '</span><span class="meta">Answers lock when you move on</span></div>';
+  html += '<div class="prog"><i style="width:' + Math.round(100 * S.cur / n) + '%"></i></div>';
+  html += '<p class="stem">' + esc(q.stem) + '</p>';
+  q.options.forEach(function (o, i) { html += '<button class="opt' + (a.pick === i ? ' sel' : '') + '" data-opt="' + i + '"><span class="let">' + LET[i] + '</span><span class="txt">' + esc(o) + '</span></button>'; });
+  html += '<div class="navrow"><span></span><button class="primary" id="next"' + (a.pick === null ? ' disabled' : '') + '>' + (S.cur === n - 1 ? 'Finish' : 'Next') + '</button></div></section>';
+  return html;
+}
+
+function missIdx() { var m = []; S.ans.forEach(function (a, i) { if (a.pick !== item(S.order[i]).correct) m.push(i); }); return m; }
+
+function resultsHtml() {
+  var n = S.order.length, misses = missIdx(), right = n - misses.length;
+  var tagged = misses.filter(function (i) { return S.ans[i].tag !== null && S.ans[i].tag !== undefined; }).length;
+  var html = '<section class="sheet"><h2>Your results</h2><div class="big">' + right + ' of ' + n + '</div>';
+  if (misses.length) html += '<p>Read each explanation below, then mark why you missed each question you got wrong. Be honest: this is what makes your appointment useful. Your results code appears once every miss is marked.</p><p class="meta"><b>Marked:</b> ' + tagged + ' of ' + misses.length + '</p>';
+  else html += '<p>Read the explanations below, then get your results code at the bottom of the page.</p>';
+  html += '</section>';
+  html += '<section class="sheet"><h2>Review</h2>';
+  S.order.forEach(function (slot, i) {
+    var q = item(slot), a = S.ans[i], ok = a.pick === q.correct;
+    html += '<div class="qcard"><div class="qhead"><span class="qnum">Question ' + (i + 1) + '</span><span class="status ' + (ok ? 'ok">Correct' : 'bad">Missed') + '</span></div>';
+    html += '<p class="stem">' + esc(q.stem) + '</p>';
+    q.options.forEach(function (o, k) {
+      var cls = k === q.correct ? ' correct' : (k === a.pick ? ' wrongpick' : '');
+      html += '<div class="opt' + cls + '"><span class="let">' + LET[k] + '</span><span class="txt">' + esc(o) + '</span></div>';
+    });
+    html += '<div class="why"><b>Why ' + LET[q.correct] + ' is correct:</b> ' + esc(q.why) + '</div>';
+    if (!ok) {
+      html += '<div class="pick"><b>Why ' + LET[a.pick] + ' misses:</b> ' + esc(q.wrong[a.pick]) + '</div>';
+      html += '<fieldset class="tagset"><legend>Why did you miss this one?</legend>';
+      TAGS.forEach(function (t, k) { html += '<label><input type="radio" name="tag' + i + '" data-q="' + i + '" value="' + k + '"' + (a.tag === k ? ' checked' : '') + '> ' + esc(t) + '</label>'; });
+      html += '</fieldset>';
+    }
+    html += '</div>';
+  });
+  var left = misses.length - tagged;
+  html += '<div class="navrow"><span class="meta">' + (left ? 'Mark ' + left + ' more ' + (left === 1 ? 'miss' : 'misses') + ' to get your code.' : 'All misses marked.') + '</span><button class="teal" id="tosend"' + (left ? ' disabled' : '') + '>Get my results code</button></div></section>';
+  return html;
+}
+
+function sendHtml() {
+  var n = S.order.length, misses = missIdx();
+  return '<section class="sheet"><h2>Your results</h2><div class="big">' + (n - misses.length) + ' of ' + n + '</div></section>' + codeHtml(misses) +
+    '<section class="sheet"><div class="navrow"><button id="back">Back to review</button><button id="restart">Start a new Pinpoint quiz</button></div></section>';
+}
+
+function encodeResults() {
+  var obj = { v: VERSION, t: S.term, w: S.weeks, l: S.ladders, o: S.order.map(function (s) { return s[0] + s[1]; }).join(""),
+    a: S.ans.map(function (a) { return [a.pick, a.first, a.changes, Math.round(a.ms / 1000), (a.tag === null || a.tag === undefined) ? -1 : a.tag]; }), d: S.finished };
+  var json = JSON.stringify(obj);
+  return "LSC1-" + btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") + ".";
+}
+
+function summary(misses) {
+  // plain-language pattern for the student: no level names
+  var lv = { R: 0, O: 0, M: 0 }, miss = { R: 0, O: 0, M: 0 };
+  S.order.forEach(function (s, i) { lv[s[1]]++; if (misses.indexOf(i) >= 0) miss[s[1]]++; });
+  var lecs = {};
+  misses.forEach(function (i) { var l = LAD[S.ladders[S.order[i][0]]]; lecs["Week " + l.wl + ": " + l.lec] = true; });
+  var msg;
+  if (!misses.length) msg = "You answered every question correctly. In your appointment we will talk about timing, confidence and what to do next.";
+  else if (miss.R >= 2) msg = "Some facts are not sticking yet. Before your appointment, pick one lecture below, write everything you remember about it on a blank page, then check the slides.";
+  else if (miss.O >= 2 && miss.O >= miss.M) msg = "You know most of the facts, but you lose points on questions that ask you to use them. When a question gives you the diagnosis, take it at face value and answer exactly what is asked.";
+  else if (miss.M >= 2) msg = "You know the facts and can apply them, but longer cases trip you up. Read the last line first, list the key findings, then decide.";
+  else msg = "Your misses are spread out. We will look at them together in your appointment.";
+  var html = '<p>' + esc(msg) + '</p>';
+  var keys = Object.keys(lecs);
+  if (keys.length) html += '<p class="meta"><b>Lectures to look at:</b></p><ul>' + keys.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join("") + '</ul>';
+  return html;
+}
+
+function codeHtml(misses) {
+  var code = encodeResults();
+  var subj = encodeURIComponent("LS Pinpoint results"), body = encodeURIComponent("Here is my LS Pinpoint code for my appointment:\n\n" + code + "\n\n");
+  var mail = "mailto:?subject=" + subj + "&body=" + body;
+  var outlook = "https://outlook.office.com/mail/deeplink/compose?subject=" + subj + "&body=" + body;
+  var gmail = "https://mail.google.com/mail/?view=cm&fs=1&su=" + subj + "&body=" + body;
+  return '<section class="sheet"><h2>What this tells us</h2>' + summary(misses) +
+    '<h3>Send your results code</h3><p>Copy this code and email it to yourself and your Learning Strategist before your appointment.</p>' +
+    '<div class="code" id="code">' + esc(code) + '</div>' +
+    '<div class="links"><button class="teal" id="copy">Copy code</button><span class="meta" id="copied"></span></div>' +
+    '<p class="meta" style="margin-top:14px"><b>Email it from:</b></p><div class="links"><a class="btn mailbtn" href="' + esc(outlook) + '" target="_blank" rel="noopener">Outlook</a><a class="btn mailbtn" href="' + esc(gmail) + '" target="_blank" rel="noopener">Gmail</a><a class="btn mailbtn" href="' + esc(mail) + '">My email app</a></div>' +
+    '<p class="meta">If none of these open, tap Copy code and paste it into a new email.</p></section>';
+}
+
+function wire() {
+  var el;
+  if (S.screen === "intro") {
+    var ag = document.getElementById("agree"), go = document.getElementById("go");
+    ag.onchange = function () { go.disabled = !ag.checked; };
+    go.onclick = function () { gc("checkin-disclaimer-ok"); S.screen = "setup"; S.weeks = []; render(); toTop(); };
+  } else if (S.screen === "setup") {
+    var terms = Object.keys(TERMS).sort();
+    S.term = S.term || terms[0];
+    document.getElementById("term").onchange = function (e) { S.term = e.target.value; S.weeks = []; render(); };
+    var upd = function () {
+      S.weeks = Array.prototype.map.call(document.querySelectorAll(".wk:checked"), function (c) { return +c.value; });
+      document.getElementById("start").disabled = S.weeks.length < 2;
+      document.getElementById("wcount").textContent = S.weeks.length + (S.weeks.length === 1 ? " week" : " weeks") + " selected";
+    };
+    Array.prototype.forEach.call(document.querySelectorAll(".wk"), function (c) { c.onchange = upd; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mod]"), function (b) { b.onclick = function () { b.getAttribute("data-mod").split(",").forEach(function (w) { var c = document.querySelector('.wk[value="' + w + '"]'); if (c) c.checked = true; }); upd(); }; });
+    upd();
+    document.getElementById("start").onclick = function () {
+      S.ladders = pickLadders(S.term, S.weeks);
+      S.order = buildOrder(S.ladders.length);
+      S.ans = S.order.map(function () { return { pick: null, first: null, changes: 0, ms: 0, tag: null }; });
+      S.cur = 0; S.shown = now(); S.screen = "quiz"; S.started = new Date().toISOString().slice(0, 10);
+      gc("checkin-start-" + S.term); store(); render(); toTop();
+    };
+  } else if (S.screen === "quiz") {
+    S.shown = S.shown || now();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-opt]"), function (b) {
+      b.onclick = function () {
+        var a = S.ans[S.cur], k = +b.getAttribute("data-opt");
+        if (a.first === null) a.first = k; else if (a.pick !== k) a.changes++;
+        a.pick = k; store(); render();
+      };
+    });
+    document.getElementById("next").onclick = function () {
+      var a = S.ans[S.cur]; a.ms += now() - S.shown; S.shown = now();
+      if (S.cur < S.order.length - 1) { S.cur++; }
+      else { S.screen = "results"; S.finished = new Date().toISOString().slice(0, 10); gc("checkin-complete-" + S.term); }
+      store(); render(); toTop();
+    };
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll(".tagset input"), function (r) {
+      r.onchange = function () { S.ans[+r.getAttribute("data-q")].tag = +r.value; store(); var y = window.scrollY; render(); try { window.scrollTo(0, y); } catch (e) {} };
+    });
+    if ((el = document.getElementById("copy"))) el.onclick = function () {
+      var code = document.getElementById("code").textContent;
+      var done = function () { document.getElementById("copied").textContent = "Copied"; gc("checkin-code-copied"); };
+      try { navigator.clipboard.writeText(code).then(done, function () { selectCode(); }); } catch (e) { selectCode(); }
+    };
+    Array.prototype.forEach.call(document.querySelectorAll(".mailbtn"), function (a) { a.onclick = function () { gc("checkin-code-emailed"); }; });
+    if ((el = document.getElementById("tosend"))) el.onclick = function () { S.screen = "send"; store(); render(); toTop(); };
+    if ((el = document.getElementById("back"))) el.onclick = function () { S.screen = "results"; store(); render(); toTop(); };
+    if ((el = document.getElementById("restart"))) el.onclick = function () { if (confirm("Start a new Pinpoint quiz? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
+  }
+}
+function selectCode() { try { var r = document.createRange(); r.selectNodeContents(document.getElementById("code")); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById("copied").textContent = "Selected: press Ctrl+C or Cmd+C to copy"; } catch (e) {} }
+render();
+</script>
+<script data-goatcounter="https://learningwithdra.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
