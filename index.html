@@ -294,11 +294,16 @@ function summary(misses) {
 
 function codeHtml(misses) {
   var code = encodeResults();
-  var mail = "mailto:?subject=" + encodeURIComponent("Learning Strategist Check-In results") + "&body=" + encodeURIComponent("Here is my Learning Strategist Check-In code for my appointment:\n\n" + code + "\n\n");
+  var subj = encodeURIComponent("Learning Strategist Check-In results"), body = encodeURIComponent("Here is my Learning Strategist Check-In code for my appointment:\n\n" + code + "\n\n");
+  var mail = "mailto:?subject=" + subj + "&body=" + body;
+  var outlook = "https://outlook.office.com/mail/deeplink/compose?subject=" + subj + "&body=" + body;
+  var gmail = "https://mail.google.com/mail/?view=cm&fs=1&su=" + subj + "&body=" + body;
   return '<section class="sheet"><h2>What this tells us</h2>' + summary(misses) +
     '<h3>Send your results code</h3><p>Copy this code and email it to yourself and your Learning Strategist before your appointment.</p>' +
     '<div class="code" id="code">' + esc(code) + '</div>' +
-    '<div class="links"><button class="teal" id="copy">Copy code</button><a class="btn" id="mail" href="' + esc(mail) + '">Email my code</a><span class="meta" id="copied"></span></div></section>';
+    '<div class="links"><button class="teal" id="copy">Copy code</button><span class="meta" id="copied"></span></div>' +
+    '<p class="meta" style="margin-top:14px"><b>Email it from:</b></p><div class="links"><a class="btn mailbtn" href="' + esc(outlook) + '" target="_blank" rel="noopener">Outlook</a><a class="btn mailbtn" href="' + esc(gmail) + '" target="_blank" rel="noopener">Gmail</a><a class="btn mailbtn" href="' + esc(mail) + '">My email app</a></div>' +
+    '<p class="meta">If none of these open, tap Copy code and paste it into a new email.</p></section>';
 }
 
 function wire() {
@@ -350,7 +355,7 @@ function wire() {
       var done = function () { document.getElementById("copied").textContent = "Copied"; gc("checkin-code-copied"); };
       try { navigator.clipboard.writeText(code).then(done, function () { selectCode(); }); } catch (e) { selectCode(); }
     };
-    if ((el = document.getElementById("mail"))) el.onclick = function () { gc("checkin-code-emailed"); };
+    Array.prototype.forEach.call(document.querySelectorAll(".mailbtn"), function (a) { a.onclick = function () { gc("checkin-code-emailed"); }; });
     if ((el = document.getElementById("tosend"))) el.onclick = function () { S.screen = "send"; store(); render(); toTop(); };
     if ((el = document.getElementById("back"))) el.onclick = function () { S.screen = "results"; store(); render(); toTop(); };
     if ((el = document.getElementById("restart"))) el.onclick = function () { if (confirm("Start a new check-in? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
