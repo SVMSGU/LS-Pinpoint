@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="author" content="Dr. Renae Azziz">
-<title>LS Check-In Report</title>
-<meta name="claude:search" content="Strategist report page. Paste a student's check-in results code to see a concept by concept table of recall, one step and multi-step results with the student's picks, timing and miss tags. Printable.">
+<title>LS Pinpoint Report</title>
+<meta name="claude:search" content="Strategist report page. Paste a student's Pinpoint code to see a concept by concept table of recall, one step and multi-step results with the student's picks, timing and miss tags. Printable.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -137,7 +137,7 @@ textarea { width:100%; min-height:90px; font-family:ui-monospace, Menlo, Consola
 </style>
 </head>
 <body>
-<header><div class="hwrap"><h1>LS Check-In Report</h1></div></header>
+<header><div class="hwrap"><h1>LS Pinpoint Report</h1></div></header>
 <main>
 <section class="sheet noprint">
 <h2>Paste a student's code</h2>
@@ -248,7 +248,7 @@ function report(c) {
   if (flagged.length) evidence.push("Check first: " + flagged.length + " possible knowledge gap(s) the student tagged as something other than \"Didn't know it\" (" + flagged.map(function (L) { return "Week " + L.L.wl + " " + L.L.lec; }).join("; ") + ").");
 
   var weeks = (c.w || []).slice().sort(function (a, b) { return a - b; }).join(", ");
-  var html = '<section class="sheet"><div class="rhead"><h2>' + esc(c.t) + ' check-in, weeks ' + esc(weeks) + '</h2><span class="meta">' + (c.d ? 'Completed ' + esc(c.d) + ' · ' : '') + 'Score ' + right + ' of ' + c.a.length + '</span></div>';
+  var html = '<section class="sheet"><div class="rhead"><h2>' + esc(c.t) + ' Pinpoint, weeks ' + esc(weeks) + '</h2><span class="meta">' + (c.d ? 'Completed ' + esc(c.d) + ' · ' : '') + 'Score ' + right + ' of ' + c.a.length + '</span></div>';
   if (FULL) {
     html += '<div class="kv"><div><b>Avg time, multi-step</b><span>' + avg(time.M) + 's</span></div><div><b>Avg time, one step</b><span>' + avg(time.O) + 's</span></div><div><b>Avg time, recall</b><span>' + avg(time.R) + 's</span></div></div>';
     html += '<div class="profile"><h3>Main pattern: ' + (primary ? esc(PAT[primary].name) : "Secure on all four concepts") + '</h3>';
@@ -280,10 +280,10 @@ function report(c) {
       var lecs = notSecure.filter(function (x) { return x.cls === L.cls; }).map(function (x) { return "Week " + x.L.wl + " " + x.L.lec; }).join("; ");
       html += '<h3>' + esc(PAT[L.cls].name) + '</h3><p class="meta">' + esc(lecs) + '</p><ul>' + NEXT[L.cls].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' + (L.cls === "content" && flagged.length ? '<p class="flag">For ' + esc(flagged.map(function (x) { return "Week " + x.L.wl + " " + x.L.lec; }).join("; ")) + ': have the student reread the recall question aloud first. If they now get it right, treat it as a reading problem rather than a content gap.</p>' : '');
     });
-    html += '<p class="meta">Resources: that week\'s practice sets and Socratic questions; recheck with a new check-in on the same weeks in 1 to 2 weeks.</p></section>';
+    html += '<p class="meta">Resources: that week\'s practice sets and Socratic questions; recheck with a new Pinpoint quiz on the same weeks in 1 to 2 weeks.</p></section>';
   }
 
-  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a lead, not a diagnosis.</span><span><span id="pmsg" class="meta"></span> <button id="pdf">Print or save as PDF</button> <button id="print">Copy report text</button></span></div></section>';
+  html += '<section class="sheet noprint"><div class="navrow"><span class="meta">Four concepts give a lead, not a verdict.</span><span><span id="pmsg" class="meta"></span> <button id="pdf">Print or save as PDF</button> <button id="print">Copy report text</button></span></div></section>';
   return html;
 }
 

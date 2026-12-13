@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="author" content="Dr. Renae Azziz">
-<title>Learning Strategist Check-In</title>
+<title>LS Pinpoint</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -127,7 +127,7 @@ select { font-family:var(--sans); font-size:16px; padding:8px 10px; border:1px s
 </head>
 <body>
 <header>
-  <div class="hwrap"><span class="kicker">SGU SVM · Learning Strategies</span><h1>Learning Strategist Check-In</h1></div>
+  <div class="hwrap"><span class="kicker">SGU SVM · Learning Strategies</span><h1>LS Pinpoint</h1></div>
 </header>
 <main id="app"></main>
 <footer>Question design framework by Dr. R. Azziz, Board Review Strategist, SGU SVM. Study tool only.</footer>
@@ -192,9 +192,9 @@ function render() {
 
 function introHtml() {
   return '<section class="sheet"><h2>Before your appointment</h2>' +
-    '<p>This short check-in helps us use your Learning Strategist appointment well. It takes about 15 minutes: 12 questions from the weeks you choose.</p>' +
+    '<p>This short quiz helps us use your Learning Strategist appointment well. It takes about 15 minutes: 12 questions from the weeks you choose.</p>' +
     '<ol class="steps"><li>Pick the weeks you want help with.</li><li>Answer each question once. You cannot go back, so answer the way you would on an exam.</li><li>Review your results and mark why you missed each one you got wrong.</li><li>Copy your results code and email it to yourself and your Learning Strategist before your appointment.</li></ol>' +
-    '<div class="notice"><p><b>Please read:</b> these questions are AI generated from the lecture slides. Faculty are the experts and likely shared more in lecture than the slides show. This check-in is a starting point for our conversation, not a grade.</p>' +
+    '<div class="notice"><p><b>Please read:</b> these questions are AI generated from the lecture slides. Faculty are the experts and likely shared more in lecture than the slides show. This quiz is a starting point for our conversation, not a grade.</p>' +
     '<p><b>Your privacy:</b> your answers are not collected, saved by us, or shared. They stay in this browser on your device until you send your code. The site only counts visits anonymously, with no names or personal information.</p></div>' +
     '<label class="agree"><input type="checkbox" id="agree"> I understand</label>' +
     '<div class="navrow"><span></span><button class="primary" id="go" disabled>Continue</button></div></section>';
@@ -264,7 +264,7 @@ function resultsHtml() {
 function sendHtml() {
   var n = S.order.length, misses = missIdx();
   return '<section class="sheet"><h2>Your results</h2><div class="big">' + (n - misses.length) + ' of ' + n + '</div></section>' + codeHtml(misses) +
-    '<section class="sheet"><div class="navrow"><button id="back">Back to review</button><button id="restart">Start a new check-in</button></div></section>';
+    '<section class="sheet"><div class="navrow"><button id="back">Back to review</button><button id="restart">Start a new Pinpoint quiz</button></div></section>';
 }
 
 function encodeResults() {
@@ -294,7 +294,7 @@ function summary(misses) {
 
 function codeHtml(misses) {
   var code = encodeResults();
-  var subj = encodeURIComponent("Learning Strategist Check-In results"), body = encodeURIComponent("Here is my Learning Strategist Check-In code for my appointment:\n\n" + code + "\n\n");
+  var subj = encodeURIComponent("LS Pinpoint results"), body = encodeURIComponent("Here is my LS Pinpoint code for my appointment:\n\n" + code + "\n\n");
   var mail = "mailto:?subject=" + subj + "&body=" + body;
   var outlook = "https://outlook.office.com/mail/deeplink/compose?subject=" + subj + "&body=" + body;
   var gmail = "https://mail.google.com/mail/?view=cm&fs=1&su=" + subj + "&body=" + body;
@@ -358,7 +358,7 @@ function wire() {
     Array.prototype.forEach.call(document.querySelectorAll(".mailbtn"), function (a) { a.onclick = function () { gc("checkin-code-emailed"); }; });
     if ((el = document.getElementById("tosend"))) el.onclick = function () { S.screen = "send"; store(); render(); toTop(); };
     if ((el = document.getElementById("back"))) el.onclick = function () { S.screen = "results"; store(); render(); toTop(); };
-    if ((el = document.getElementById("restart"))) el.onclick = function () { if (confirm("Start a new check-in? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
+    if ((el = document.getElementById("restart"))) el.onclick = function () { if (confirm("Start a new Pinpoint quiz? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
   }
 }
 function selectCode() { try { var r = document.createRange(); r.selectNodeContents(document.getElementById("code")); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById("copied").textContent = "Selected: press Ctrl+C or Cmd+C to copy"; } catch (e) {} }
