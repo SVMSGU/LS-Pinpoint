@@ -185,6 +185,7 @@ function render() {
   if (S.screen === "intro") app.innerHTML = introHtml();
   else if (S.screen === "setup") app.innerHTML = setupHtml();
   else if (S.screen === "quiz") app.innerHTML = quizHtml();
+  else if (S.screen === "send") app.innerHTML = sendHtml();
   else app.innerHTML = resultsHtml();
   wire();
 }
@@ -192,7 +193,7 @@ function render() {
 function introHtml() {
   return '<section class="sheet"><h2>Before your appointment</h2>' +
     '<p>This short check-in helps us use your Learning Strategist appointment well. It takes about 15 minutes: 12 questions from the weeks you choose.</p>' +
-    '<ol class="steps"><li>Pick the weeks you want help with.</li><li>Answer each question once. You cannot go back, so answer the way you would on an exam.</li><li>Review your results and mark why you missed each one you got wrong.</li><li>Send your results code to Dr. Azziz before your appointment.</li></ol>' +
+    '<ol class="steps"><li>Pick the weeks you want help with.</li><li>Answer each question once. You cannot go back, so answer the way you would on an exam.</li><li>Review your results and mark why you missed each one you got wrong.</li><li>Copy your results code and email it to yourself and your Learning Strategist before your appointment.</li></ol>' +
     '<div class="notice"><p><b>Please read:</b> these questions are AI generated from the lecture slides. Faculty are the experts and likely shared more in lecture than the slides show. This check-in is a starting point for our conversation, not a grade.</p>' +
     '<p><b>Your privacy:</b> your answers are not collected, saved by us, or shared. They stay in this browser on your device until you send your code. The site only counts visits anonymously, with no names or personal information.</p></div>' +
     '<label class="agree"><input type="checkbox" id="agree"> I understand</label>' +
@@ -234,9 +235,9 @@ function resultsHtml() {
   var n = S.order.length, misses = missIdx(), right = n - misses.length;
   var tagged = misses.filter(function (i) { return S.ans[i].tag !== null && S.ans[i].tag !== undefined; }).length;
   var html = '<section class="sheet"><h2>Your results</h2><div class="big">' + right + ' of ' + n + '</div>';
-  if (misses.length) html += '<p>Read each explanation below, then mark why you missed each question you got wrong. Be honest: this is what makes your appointment useful.</p><p class="meta"><b>Marked:</b> ' + tagged + ' of ' + misses.length + '</p>';
+  if (misses.length) html += '<p>Read each explanation below, then mark why you missed each question you got wrong. Be honest: this is what makes your appointment useful. Your results code appears once every miss is marked.</p><p class="meta"><b>Marked:</b> ' + tagged + ' of ' + misses.length + '</p>';
+  else html += '<p>Read the explanations below, then get your results code at the bottom of the page.</p>';
   html += '</section>';
-  if (tagged === misses.length) html += codeHtml(misses);
   html += '<section class="sheet"><h2>Review</h2>';
   S.order.forEach(function (slot, i) {
     var q = item(slot), a = S.ans[i], ok = a.pick === q.correct;
@@ -255,8 +256,15 @@ function resultsHtml() {
     }
     html += '</div>';
   });
-  html += '<div class="navrow"><span></span><button id="restart">Start a new check-in</button></div></section>';
+  var left = misses.length - tagged;
+  html += '<div class="navrow"><span class="meta">' + (left ? 'Mark ' + left + ' more ' + (left === 1 ? 'miss' : 'misses') + ' to get your code.' : 'All misses marked.') + '</span><button class="teal" id="tosend"' + (left ? ' disabled' : '') + '>Get my results code</button></div></section>';
   return html;
+}
+
+function sendHtml() {
+  var n = S.order.length, misses = missIdx();
+  return '<section class="sheet"><h2>Your results</h2><div class="big">' + (n - misses.length) + ' of ' + n + '</div></section>' + codeHtml(misses) +
+    '<section class="sheet"><div class="navrow"><button id="back">Back to review</button><button id="restart">Start a new check-in</button></div></section>';
 }
 
 function encodeResults() {
@@ -286,11 +294,11 @@ function summary(misses) {
 
 function codeHtml(misses) {
   var code = encodeResults();
-  var mail = "mailto:razziz@sgu.edu?subject=" + encodeURIComponent("Learning Strategist Check-In results") + "&body=" + encodeURIComponent("Hi Dr. Azziz,\n\nHere is my check-in code for my appointment:\n\n" + code + "\n\n");
+  var mail = "mailto:?subject=" + encodeURIComponent("Learning Strategist Check-In results") + "&body=" + encodeURIComponent("Here is my Learning Strategist Check-In code for my appointment:\n\n" + code + "\n\n");
   return '<section class="sheet"><h2>What this tells us</h2>' + summary(misses) +
-    '<h3>Send your results code</h3><p>Copy this code and email it to Dr. Azziz before your appointment, or paste it into your Insight booking.</p>' +
+    '<h3>Send your results code</h3><p>Copy this code and email it to yourself and your Learning Strategist before your appointment.</p>' +
     '<div class="code" id="code">' + esc(code) + '</div>' +
-    '<div class="links"><button class="teal" id="copy">Copy code</button><a class="btn" id="mail" href="' + esc(mail) + '">Email it to Dr. Azziz</a><span class="meta" id="copied"></span></div></section>';
+    '<div class="links"><button class="teal" id="copy">Copy code</button><a class="btn" id="mail" href="' + esc(mail) + '">Email my code</a><span class="meta" id="copied"></span></div></section>';
 }
 
 function wire() {
@@ -343,7 +351,9 @@ function wire() {
       try { navigator.clipboard.writeText(code).then(done, function () { selectCode(); }); } catch (e) { selectCode(); }
     };
     if ((el = document.getElementById("mail"))) el.onclick = function () { gc("checkin-code-emailed"); };
-    document.getElementById("restart").onclick = function () { if (confirm("Start a new check-in? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
+    if ((el = document.getElementById("tosend"))) el.onclick = function () { S.screen = "send"; store(); render(); toTop(); };
+    if ((el = document.getElementById("back"))) el.onclick = function () { S.screen = "results"; store(); render(); toTop(); };
+    if ((el = document.getElementById("restart"))) el.onclick = function () { if (confirm("Start a new check-in? Your current results will be cleared from this browser.")) { clearSaved(); S = { screen: "setup", weeks: [] }; render(); toTop(); } };
   }
 }
 function selectCode() { try { var r = document.createRange(); r.selectNodeContents(document.getElementById("code")); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById("copied").textContent = "Selected: press Ctrl+C or Cmd+C to copy"; } catch (e) {} }
